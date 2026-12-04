@@ -1,7 +1,7 @@
 # NAME: domains-geo-detect.list
 # TOTAL: 221
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-04 01:38:34 UTC
+# UPDATED: 2026-12-04 20:57:00 UTC
 # Geo and IP detection domains (direct)
 DOMAIN-SUFFIX,2ip.io
 DOMAIN-SUFFIX,2ip.ua
