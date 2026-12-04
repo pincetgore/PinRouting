@@ -1,5 +1,5 @@
 # NAME: torrent.list
-# TOTAL: 329
+# TOTAL: 327
 # REPO: https://github.com/pincetgore/PinRouting
 # UPDATED: 2026-12-04 01:38:34 UTC
 DOMAIN-SUFFIX,dht.aelitis.com
@@ -174,7 +174,6 @@ DOMAIN-SUFFIX,tracker.leechers-paradise.org
 DOMAIN-SUFFIX,tracker.minglong.org
 DOMAIN-SUFFIX,tracker.msm8916.com
 DOMAIN-SUFFIX,tracker.nitrix.me
-DOMAIN-SUFFIX,tracker.noobsubs.net
 DOMAIN-SUFFIX,tracker.nyaa.uk
 DOMAIN-SUFFIX,tracker.open-internet.nl
 DOMAIN-SUFFIX,tracker.openbittorrent.com
@@ -254,7 +253,6 @@ DOMAIN-SUFFIX,d40969.acod.regrucolo.ru
 DOMAIN-SUFFIX,bt.bontal.net
 DOMAIN-SUFFIX,bittorrent-tracker.e-n-c-r-y-p-t.net
 DOMAIN-SUFFIX,bandito.byterunner.io
-DOMAIN-SUFFIX,tracker.yemekyedim.com
 DOMAIN-SUFFIX,tracker.pmman.tech
 DOMAIN-SUFFIX,tracker.leechshield.link
 DOMAIN-SUFFIX,tracker.ghostchu-services.top
