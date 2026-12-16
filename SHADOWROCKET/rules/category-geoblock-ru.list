@@ -1,7 +1,7 @@
 # NAME: category-geoblock-ru.list
 # TOTAL: 1003
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-15 19:56:42 UTC
+# UPDATED: 2026-12-16 11:59:52 UTC
 # Российские сайты, которые ограничивают функционал для российских IP
 DOMAIN-SUFFIX,4pda.ru
 DOMAIN-SUFFIX,4pda.to
