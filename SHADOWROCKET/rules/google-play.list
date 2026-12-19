@@ -1,7 +1,7 @@
 # NAME: google-play.list
 # TOTAL: 4
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-17 06:48:41 UTC
+# UPDATED: 2026-12-19 05:51:56 UTC
 # Google Play Store APK downloads & Play Services updates
 DOMAIN-SUFFIX,play.google.com
 DOMAIN-SUFFIX,play-fe.googleapis.com
