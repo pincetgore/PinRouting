@@ -1,0 +1,10 @@
+antifilterdownloadcommunity.txt 925
+refilter.txt 27546
+refiltercommunity.txt 14
+antifilternetwork.txt 100358
+cdn.lst 3338
+merged.sum 19680
+ipinfo_ru.lst 54872
+ipinfo_by.lst 1355
+geolite_ru.lst 13277
+dbip_ru.lst 13129
