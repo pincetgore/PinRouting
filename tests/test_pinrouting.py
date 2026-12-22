@@ -283,12 +283,20 @@ class IpListGateTest(unittest.TestCase):
         self.assertIsNone(check_download(name, full, last=100)[1])
 
     def test_built_list_too_big_or_foreign(self):
-        self.assertEqual(check_built_list("whitelist", "77.88.8.0/24\n2a02:6b8::/32\n"), [])
+        self.assertEqual(check_built_list("whitelist", "10.0.0.0/14\n2a02:6b8::/32\n"), [])
         errors = check_built_list("whitelist", "77.88.8.0/24\n0.0.0.0/0\n")
         self.assertEqual(len(errors), 2)  # over the address limit, and 8.8.8.8 goes DIRECT
-        self.assertEqual(len(check_built_list("direct", "8.8.8.0/24\n")), 1)
+        self.assertEqual(len(check_built_list("direct", "10.0.0.0/7\n8.8.8.0/24\n")), 1)
         # A /13 (524k addresses) fits under the old 1M whitelist limit: twice today's whole list
         self.assertEqual(len(check_built_list("whitelist", "10.0.0.0/13\n")), 1)
+
+    def test_nearly_empty_built_list_is_an_error(self):
+        # 0.0.0.0/0 in an upstream "remove" list leaves only the IPv6 nets: the file is not empty,
+        # yet every Russian IP goes through the VPN
+        for name in ("direct", "whitelist"):
+            errors = check_built_list(name, "2a02:6b8::/32\n")
+            self.assertEqual(len(errors), 1, name)
+            self.assertIn("covers 0 IPv4 addresses", errors[0])
 
     def test_failed_check_keeps_yesterdays_baseline(self):
         # list-counts.txt is tomorrow's baseline: written after a failure, a truncated size would

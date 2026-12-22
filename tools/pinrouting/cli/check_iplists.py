@@ -26,9 +26,10 @@ MIN_CIDRS = {
 }
 _CIDR = re.compile(r"[0-9a-fA-F:.]+/[0-9]+")
 
-# IPv4 addresses a built list may cover. In 11.2026 direct covered 49.0M and whitelist 0.22M: one
-# 0.0.0.0/0 line in an upstream "add" list would otherwise send nearly all traffic DIRECT, past the VPN.
-MAX_IPV4_ADDRESSES = {"direct": 80_000_000, "whitelist": 400_000}
+# (min, max) IPv4 addresses a built list may cover. In 12.2026 direct covered 49.1M and whitelist 0.22M: one
+# 0.0.0.0/0 line in an upstream "add" list would otherwise send nearly all traffic DIRECT, past the VPN,
+# and in a "remove" list it would send Russian sites through the VPN.
+IPV4_ADDRESSES = {"direct": (25_000_000, 80_000_000), "whitelist": (110_000, 400_000)}
 # Foreign addresses (Google DNS) that must never be routed DIRECT
 MUST_NOT_CONTAIN = ("8.8.8.8", "2001:4860:4860::8888")
 
@@ -89,8 +90,9 @@ def check_built_list(name: str, text: str) -> list[str]:
     nets = _networks(text)
     errors: list[str] = []
     total = sum(n.num_addresses for n in ipaddress.collapse_addresses(n for n in nets if isinstance(n, ipaddress.IPv4Network)))
-    if total > MAX_IPV4_ADDRESSES[name]:
-        errors.append(f"{name}.txt covers {total:,} IPv4 addresses, limit is {MAX_IPV4_ADDRESSES[name]:,}")
+    low, high = IPV4_ADDRESSES[name]
+    if not low <= total <= high:
+        errors.append(f"{name}.txt covers {total:,} IPv4 addresses, expected {low:,} to {high:,}")
     for ip in MUST_NOT_CONTAIN:
         addr = ipaddress.ip_address(ip)
         hit = next((n for n in nets if addr in n), None)
@@ -114,7 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         errors = check_downloads(args.dir, args.prev, args.accept)
     else:
         errors = []
-        texts = {name: (args.text_dir / f"{name}.txt").read_text(encoding="utf-8") for name in MAX_IPV4_ADDRESSES}
+        texts = {name: (args.text_dir / f"{name}.txt").read_text(encoding="utf-8") for name in IPV4_ADDRESSES}
         for name, text in texts.items():
             errors += check_built_list(name, text)
     for err in errors:
