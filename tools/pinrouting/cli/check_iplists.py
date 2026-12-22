@@ -9,9 +9,9 @@ from pathlib import Path
 
 from pinrouting.geoip import cidr_of_line
 
-# Fixed floor of CIDRs per downloaded list, about half its 10.2026 size. It applies when the previous
-# release has no count for the list or the list held under 1000 CIDRs: small lists swing too much for
-# the half-of-previous rule. refiltercommunity has held 1..14 entries: non-empty only.
+# Fixed floor of CIDRs per downloaded list, about half its 10.2026 size. It always applies: the
+# half-of-previous rule alone lets a list shrink a little under half every day. ipinfo_by swung
+# between 1199 and 2360 in 11-12.2026. refiltercommunity has held 1..14 entries: non-empty only.
 MIN_CIDRS = {
     "antifilterdownloadcommunity.txt": 400,
     "refilter.txt": 10000,
@@ -20,7 +20,7 @@ MIN_CIDRS = {
     "cdn.lst": 1500,
     "merged.sum": 9000,
     "ipinfo_ru.lst": 30000,
-    "ipinfo_by.lst": 1000,
+    "ipinfo_by.lst": 600,
     "geolite_ru.lst": 6000,
     "dbip_ru.lst": 6000,
 }
@@ -39,20 +39,21 @@ def check_download(name: str, text: str, last: int = 0) -> tuple[int, str | None
 
     The list must start with a CIDR line and keep enough CIDRs: an empty, HTML or truncated "remove"
     list would silently route blocked IPs DIRECT. A list that had 1000+ CIDRs in the previous release
-    must keep half of that, so the limit follows real changes.
+    must also keep half of that; smaller lists swing too much for this rule.
     """
     lines = text.splitlines()
     first = next((ln for ln in lines if ln.strip() and not ln.lstrip().startswith("#")), "")
     if not _CIDR.fullmatch(first.rstrip()):
         return 0, f"Download {name} is empty or not a CIDR list (first line: '{first[:80]}')"
     count = sum(1 for ln in lines if _CIDR.match(ln))
-    minimum, why = MIN_CIDRS[name], ""
-    if last >= 1000:
-        minimum, why = last // 2, f" (half of {last} in the previous release)"
+    minimum, why, fix = MIN_CIDRS[name], "fixed floor", "lower MIN_CIDRS in check_iplists.py"
+    if last >= 1000 and last // 2 > minimum:
+        minimum, why = last // 2, f"half of {last} in the previous release"
+        fix = "run this workflow by hand with accept_list_sizes"
     if count < minimum:
         return count, (
-            f"Download {name} has {count} CIDRs, expected at least {minimum}{why}. Truncated upstream? "
-            "If the drop is real, run this workflow by hand with accept_list_sizes."
+            f"Download {name} has {count} CIDRs, expected at least {minimum} ({why}). Truncated upstream? "
+            f"If the drop is real, {fix}."
         )
     return count, None
 
