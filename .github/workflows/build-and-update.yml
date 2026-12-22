@@ -22,6 +22,8 @@ on:
       - 'geosite/**'
       - 'profiles/**'
       - 'tools/**'
+      - 'tests/**'
+      - 'pyproject.toml'
       - '.github/workflows/build-and-update.yml'
 
 concurrency:
