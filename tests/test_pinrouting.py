@@ -22,7 +22,7 @@ from pinrouting.cli.check_iplists import (
 from pinrouting.cli.lint import lint_profiles
 from pinrouting.emitters.shadowrocket import ShadowrocketEmitter
 from pinrouting.geosite import is_valid_domain, parse_rule, remove_domains
-from pinrouting.models import ProfileConfig
+from pinrouting.models import ProfileConfig, ProfileError
 
 
 class GeositeParseTest(unittest.TestCase):
@@ -363,6 +363,15 @@ class ProfileConfigTest(unittest.TestCase):
         for expected in ("Name", "FakeDNS", "RemoteDNSIP", "DomesticDNSType", "DomainStrategy", "RouteOrder",
                          "a.example", "domain:example.org", "10.0.0.0/33"):
             self.assertIn(expected, str(cm.exception))
+
+    def test_wrong_json_types_are_profile_errors(self):
+        # lint reports ProfileError per file; anything else crashed it with a traceback
+        for key, value in (("DnsHosts", ["a.example"]), ("DnsHosts", {"a.example": 1}), ("DirectSites", [1]),
+                           ("ProxyIp", None), ("BlockSites", "geosite:ads"), ("RemoteDNSIP", 9), ("Name", 5)):
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ProfileError, f"^{key} must be"):
+                ProfileConfig.from_dict({"Name": "x", key: value})
+        with self.assertRaisesRegex(ProfileError, "JSON object"):
+            ProfileConfig.from_dict([])  # type: ignore[arg-type]
 
     def test_known_keys_load(self):
         cfg = ProfileConfig.from_dict({

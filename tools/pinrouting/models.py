@@ -50,6 +50,19 @@ def _is_cidr(value: str) -> bool:
     return True
 
 
+def _type_problem(value: Any, hint: Any) -> str | None:
+    """What a JSON value must be to fit a field annotation, or None if it fits (or _CHOICES checks it)."""
+    if hint is str:
+        return None if isinstance(value, str) else "a string"
+    if get_origin(hint) is list:
+        ok = isinstance(value, list) and all(isinstance(v, str) for v in value)
+        return None if ok else "a list of strings"
+    if get_origin(hint) is dict:
+        ok = isinstance(value, dict) and all(isinstance(v, str) for v in value.values())
+        return None if ok else "an object with string values"
+    return None
+
+
 @dataclass
 class ProfileConfig:
     """Represents a unified routing profile according to Happ and INCY specs.
@@ -89,7 +102,15 @@ class ProfileConfig:
 
     def problems(self) -> list[str]:
         """Checks that need nothing but the profile; geosite/geoip existence is checked by lint."""
-        return self._setting_problems() + self._rule_problems()
+        # The other checks rely on the types, so they run only when the types are right
+        return self._type_problems() or self._setting_problems() + self._rule_problems()
+
+    def _type_problems(self) -> list[str]:
+        return [
+            f"{f.metadata['key']} must be {want}, got {getattr(self, f.name)!r}"
+            for f in fields(self)
+            if (want := _type_problem(getattr(self, f.name), _HINTS[f.name]))
+        ]
 
     def _setting_problems(self) -> list[str]:
         problems = [] if self.name else ["Profile Name cannot be empty"]
@@ -118,6 +139,8 @@ class ProfileConfig:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ProfileConfig:
+        if not isinstance(data, dict):
+            raise ProfileError(["Profile must be a JSON object"])
         # A typo like "ProxySite" would otherwise silently ship a profile without those rules
         unknown = data.keys() - {f.metadata["key"] for f in fields(cls)}
         if unknown:
@@ -146,7 +169,8 @@ class ProfileConfig:
         return out
 
 
+_HINTS = get_type_hints(ProfileConfig)
 # Allowed values come from the Literal annotations above: one place to add a DNS type or strategy
 _CHOICES: dict[str, tuple[str, ...]] = {
-    name: get_args(hint) for name, hint in get_type_hints(ProfileConfig).items() if get_origin(hint) is Literal
+    name: get_args(hint) for name, hint in _HINTS.items() if get_origin(hint) is Literal
 }
