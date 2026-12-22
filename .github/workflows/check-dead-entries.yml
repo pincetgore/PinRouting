@@ -85,21 +85,23 @@ jobs:
 
       - name: Run Dead Entries Checker
         id: checker
+        # Inputs go through env, not into the script text: spaces and quotes in them stay data
+        env:
+          ACTION: ${{ inputs.action || 'pr' }}
+          CONCURRENCY: ${{ inputs.concurrency || 150 }}
+          DNS_TIMEOUT: ${{ inputs.dns_timeout || 2.0 }}
+          EXCLUDE_FILES: ${{ inputs.exclude_files || 'private' }}
         run: |
           set -euo pipefail
 
-          ACTION="${{ inputs.action || 'pr' }}"
-          CONCURRENCY="${{ inputs.concurrency || 150 }}"
-          DNS_TIMEOUT="${{ inputs.dns_timeout || 2.0 }}"
-          EXCLUDE_FILES="${{ inputs.exclude_files || 'private' }}"
-
-          CMD="python3 -m pinrouting check-dead --exclude-files $EXCLUDE_FILES --concurrency $CONCURRENCY --dns-timeout $DNS_TIMEOUT --output-markdown dead-report.md --output-json dead-report.json"
+          args=(--exclude-files "$EXCLUDE_FILES" --concurrency "$CONCURRENCY" --dns-timeout "$DNS_TIMEOUT"
+                --output-markdown dead-report.md --output-json dead-report.json)
           if [ "$ACTION" != "dry-run" ]; then
-            CMD="$CMD --remove"
+            args+=(--remove)
           fi
 
-          echo "Running command: $CMD"
-          PYTHONPATH=tools $CMD
+          echo "Running: pinrouting check-dead ${args[*]}"
+          PYTHONPATH=tools python3 -m pinrouting check-dead "${args[@]}"
 
       - name: Attach Report to Summary
         if: always()
