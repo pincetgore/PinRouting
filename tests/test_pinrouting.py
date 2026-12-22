@@ -285,17 +285,17 @@ class IpListGateTest(unittest.TestCase):
         name = "antifilterdownloadcommunity.txt"  # fixed floor 400
         full = "# header\n" + "".join(f"10.{i >> 8}.{i & 255}.0/24\n" for i in range(500))
         self.assertEqual(check_download(name, full), (500, None))
-        self.assertIn("not a CIDR list", check_download(name, "<html>\n10.0.0.0/24\n")[1])
-        self.assertIn("not a CIDR list", check_download(name, "")[1])
-        self.assertIn("at least 400", check_download(name, "10.0.0.0/24\n")[1])
+        self.assertIn("not a CIDR list", check_download(name, "<html>\n10.0.0.0/24\n")[1] or "")
+        self.assertIn("not a CIDR list", check_download(name, "")[1] or "")
+        self.assertIn("at least 400", check_download(name, "10.0.0.0/24\n")[1] or "")
         # 1000+ CIDRs in the previous release: half of that raises the fixed floor
-        self.assertIn("at least 1000", check_download(name, full, last=2000)[1])
+        self.assertIn("at least 1000", check_download(name, full, last=2000)[1] or "")
         self.assertIsNone(check_download(name, full, last=100)[1])
 
     def test_daily_shrinking_never_goes_below_the_fixed_floor(self):
         # Losing just under half every day passed the previous-release check each time
         text = "".join(f"10.{i >> 8}.{i & 255}.0/24\n" for i in range(6000))
-        self.assertIn("at least 9000", check_download("merged.sum", text, last=11000)[1])
+        self.assertIn("at least 9000", check_download("merged.sum", text, last=11000)[1] or "")
 
     def test_built_list_too_big_or_foreign(self):
         self.assertEqual(check_built_list("whitelist", "10.0.0.0/14\n2a02:6b8::/32\n"), [])
