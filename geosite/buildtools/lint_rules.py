@@ -33,6 +33,7 @@ VALID_GEOSITE_TYPES = {"domain", "full", "keyword", "regexp"}
 ATTR_RE = re.compile(r"@[a-z0-9!]+")
 # v2fly compiles regexp: with Go RE2, which has no lookaround, atomic groups or backreferences
 RE2_UNSUPPORTED = re.compile(r"\(\?(<?[=!]|>)|\\[1-9]")
+MAX_EXAMPLES = 3  # collapsible ranges, and nets in each, named in a warning
 
 
 def lint_geosite_file(filepath: Path) -> tuple[int, int]:
@@ -138,10 +139,14 @@ def _format_collapse_details[TNetwork: (ipaddress.IPv4Network, ipaddress.IPv6Net
     for s in set(nets) - set(collapsed):
         cover = collapsed[bisect_right(starts, int(s.network_address)) - 1]
         covered.setdefault(cover, []).append(s)
+    # A few examples: the full list for the whitelist was a 330 KB line that buried the rest of the CI log
     details = []
-    for net, subs in sorted(covered.items()):
-        subs_str = ", ".join(f"{s} (line {line_map.get(str(s), '?')})" for s in sorted(subs))
-        details.append(f"'{net}' can cover: {subs_str}")
+    for net, subs in sorted(covered.items())[:MAX_EXAMPLES]:
+        subs_str = ", ".join(f"{s} (line {line_map.get(str(s), '?')})" for s in sorted(subs)[:MAX_EXAMPLES])
+        more = f" and {len(subs) - MAX_EXAMPLES} more" if len(subs) > MAX_EXAMPLES else ""
+        details.append(f"'{net}' can cover: {subs_str}{more}")
+    if len(covered) > MAX_EXAMPLES:
+        details.append(f"and {len(covered) - MAX_EXAMPLES} more ranges")
     return "; ".join(details)
 
 

@@ -87,6 +87,16 @@ class LintRulesTest(unittest.TestCase):
             path.write_text("10.0.0.0/24 # office\n10.0.2.0/24 junk\n", encoding="utf-8")
             self.assertEqual(lint_geoip_file(path), (1, 0))
 
+    def test_collapse_warning_stays_short(self):
+        # The real whitelist collapses 11k nets: listing them all put a 330 KB line into the CI log
+        lint_geoip_file = load_buildtool("lint_rules").lint_geoip_file
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            path = Path(tmp) / "list.txt"
+            path.write_text("".join(f"10.{i}.0.{j}/32\n" for i in range(50) for j in range(64)), encoding="utf-8")
+            self.assertEqual(lint_geoip_file(path), (0, 1))
+        self.assertIn("3150 IPv4 network(s) can be collapsed: '10.0.0.0/26' can cover: 10.0.0.0/32 (line 1)", out.getvalue())
+        self.assertLess(len(out.getvalue()), 1000)
+
 
 class GeoblockReportTest(unittest.TestCase):
     def test_lists_are_read_as_plain_or_hosts_format(self):
