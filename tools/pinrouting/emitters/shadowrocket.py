@@ -169,7 +169,8 @@ dns-direct-system = false
 dns-fallback-system = false
 dns-direct-fallback-proxy = true
 
-# DNS серверы (100% аналог RemoteDns и DomesticDns из Happ и INCY):
+# DNS серверы. В отличие от Happ и INCY, запросы не делятся по правилам: все идут на RemoteDNS,
+# DomesticDNS только резервный
 # Основной удаленный {profile.remote_dns_type}: {profile.remote_dns_domain}, {profile.remote_dns_ip}
 dns-server = {profile.remote_dns_domain}, {profile.remote_dns_ip}
 
