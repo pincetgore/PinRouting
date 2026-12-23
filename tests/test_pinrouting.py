@@ -105,7 +105,9 @@ class LintRulesTest(unittest.TestCase):
             path = Path(tmp) / "list.txt"
             path.write_text("".join(f"10.{i}.0.{j}/32\n" for i in range(50) for j in range(64)), encoding="utf-8")
             self.assertEqual(lint_geoip_file(path), (0, 1))
-        self.assertIn("3150 IPv4 network(s) can be collapsed: '10.0.0.0/26' can cover: 10.0.0.0/32 (line 1)", out.getvalue())
+        self.assertIn(
+            "3150 IPv4 network(s) can be collapsed: '10.0.0.0/26' can cover: 10.0.0.0/32 (line 1)", out.getvalue()
+        )
         self.assertLess(len(out.getvalue()), 1000)
 
 
@@ -138,7 +140,8 @@ class DeduplicateTest(unittest.TestCase):
         dedup = load_buildtool("deduplicate")
         nets, starts = dedup.parse_cidrs_from_text("# c\n10.0.1.0/24\n10.0.0.0/24\n10.0.0.128/25\n2a02:6b8::/32\nbad\n")
         self.assertEqual([str(n) for n in nets], ["10.0.0.0/23"])
-        for ip, inside in (("10.0.0.0", True), ("10.0.1.255", True), ("10.0.2.0", False), ("9.255.255.255", False), ("x", False)):
+        for ip, inside in (("10.0.0.0", True), ("10.0.1.255", True), ("10.0.2.0", False),
+                           ("9.255.255.255", False), ("x", False)):
             self.assertEqual(dedup.ip_in_direct(ip, nets, starts), inside, ip)
 
     def test_ipv6_only_answer_is_not_nxdomain(self):
@@ -195,7 +198,6 @@ class RemoveDomainsTest(unittest.TestCase):
                 path.read_text(encoding="utf-8"),
                 "# Banks\n\nfull:alive.example\ndomain:dead.example.org\nkeyword:dead\n" r"regexp:^dead\.example$" "\n",
             )
-
 
     def test_blank_lines_collapse_only_where_a_rule_was_removed(self):
         with tempfile.TemporaryDirectory() as tmp:

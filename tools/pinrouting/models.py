@@ -129,7 +129,9 @@ class ProfileConfig:
                 problems.append(f"{f.metadata['key']} '{value}' is not one of: {', '.join(allowed)}")
         dns_ips = {"RemoteDNSIP": self.remote_dns_ip, "DomesticDNSIP": self.domestic_dns_ip}
         problems += [f"{label} '{ip}' is not an IP address" for label, ip in dns_ips.items() if not _is_ip(ip)]
-        problems += [f"Invalid IP '{ip}' for host '{d}' in DnsHosts" for d, ip in self.dns_hosts.items() if not _is_ip(ip)]
+        problems += [
+            f"Invalid IP '{ip}' for host '{d}' in DnsHosts" for d, ip in self.dns_hosts.items() if not _is_ip(ip)
+        ]
         return problems
 
     def _rule_problems(self) -> list[str]:

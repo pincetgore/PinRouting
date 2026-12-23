@@ -301,9 +301,11 @@ class RoutingTestSuite:
             return "SR", resolve
 
         suites = [
-            ("DEFAULT (HAPP, INCY, Shadowrocket)", universal_cases, [happ("DEFAULT"), incy("DEFAULT"), shadowrocket("DEFAULT")]),
+            ("DEFAULT (HAPP, INCY, Shadowrocket)", universal_cases,
+             [happ("DEFAULT"), incy("DEFAULT"), shadowrocket("DEFAULT")]),
             ("DEFAULT Android-specific (HAPP & INCY)", android_cases, [happ("DEFAULT"), incy("DEFAULT")]),
-            ("WHITELIST (HAPP, INCY, Shadowrocket)", whitelist_cases, [happ("WHITELIST"), incy("WHITELIST"), shadowrocket("WHITELIST")]),
+            ("WHITELIST (HAPP, INCY, Shadowrocket)", whitelist_cases,
+             [happ("WHITELIST"), incy("WHITELIST"), shadowrocket("WHITELIST")]),
             ("BASIC (HAPP, INCY, Shadowrocket)", basic_cases, [happ("BASIC"), incy("BASIC"), shadowrocket("BASIC")]),
             ("BASIC Android-specific (HAPP & INCY)", basic_android_cases, [happ("BASIC"), incy("BASIC")]),
         ]
@@ -316,7 +318,8 @@ class RoutingTestSuite:
                 if not ok:
                     failed += 1
                 details = expected if ok else ", ".join(f"{label}: {res}" for label, res in results)
-                print(f" {'✅ PASS' if ok else '❌ FAIL'} | {domain:<35} | exp: {expected:<6} | {details:<16} | {description}")
+                mark = "✅ PASS" if ok else "❌ FAIL"
+                print(f" {mark} | {domain:<35} | exp: {expected:<6} | {details:<16} | {description}")
 
         # With no-resolve Shadowrocket skips IP rules for domain requests, unlike Happ/INCY (IPIfNonMatch)
         print("\n--- Shadowrocket IP rule sets resolve domains ---")
@@ -335,7 +338,8 @@ class RoutingTestSuite:
             bad = [u for u in (cfg["Geoipurl"], cfg["Geositeurl"]) if not PINNED_GEODATA_URL.fullmatch(u)]
             if bad:
                 failed += 1
-            print(f" {'❌ FAIL' if bad else '✅ PASS'} | {path.parent.name + '/' + path.name:<35} | {bad[0] if bad else 'pinned'}")
+            name = f"{path.parent.name}/{path.name}"
+            print(f" {'❌ FAIL' if bad else '✅ PASS'} | {name:<35} | {bad[0] if bad else 'pinned'}")
 
         # A deeplink is imported once and never refreshed: a pinned commit would freeze its geodata
         print("\n--- Happ/INCY deeplinks follow @release ---")
@@ -345,7 +349,8 @@ class RoutingTestSuite:
             bad = [u for u in (cfg["Geoipurl"], cfg["Geositeurl"]) if not RELEASE_GEODATA_URL.fullmatch(u)]
             if bad:
                 failed += 1
-            print(f" {'❌ FAIL' if bad else '✅ PASS'} | {path.parent.name + '/' + path.name:<35} | {bad[0] if bad else '@release'}")
+            name = f"{path.parent.name}/{path.name}"
+            print(f" {'❌ FAIL' if bad else '✅ PASS'} | {name:<35} | {bad[0] if bad else '@release'}")
 
         print("=" * 80)
         print(f"Summary: {total - failed}/{total} passed, {failed} failed")

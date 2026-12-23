@@ -11,6 +11,9 @@ dependencies = [
 target-version = "py315"
 line-length = 120
 
+[tool.ruff.lint]
+extend-select = ["E501"]  # line-length alone only guides the formatter
+
 [tool.pyright]
 pythonVersion = "3.15"
 typeCheckingMode = "standard"

@@ -90,7 +90,8 @@ def check_built_list(name: str, text: str) -> list[str]:
     """Checks one text dump of the geoip builder (output/text/<name>.txt). Returns error messages."""
     nets = _networks(text)
     errors: list[str] = []
-    total = sum(n.num_addresses for n in ipaddress.collapse_addresses(n for n in nets if isinstance(n, ipaddress.IPv4Network)))
+    v4 = [n for n in nets if isinstance(n, ipaddress.IPv4Network)]
+    total = sum(n.num_addresses for n in ipaddress.collapse_addresses(v4))
     low, high = IPV4_ADDRESSES[name]
     if not low <= total <= high:
         errors.append(f"{name}.txt covers {total:,} IPv4 addresses, expected {low:,} to {high:,}")

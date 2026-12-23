@@ -105,7 +105,10 @@ def lint_geosite_file(filepath: Path) -> tuple[int, int]:
                 domain_rules[val] = idx
             elif rtype == "keyword" and "." in val and not val.endswith("."):
                 # Check if keyword contains domain-like syntax (dot with valid TLD)
-                print(f"[WARN] [{fn}:{idx}] 'keyword:{val}' looks like a domain. Use 'domain:{val}' for Trie optimization.")
+                print(
+                    f"[WARN] [{fn}:{idx}] 'keyword:{val}' looks like a domain. "
+                    f"Use 'domain:{val}' for Trie optimization."
+                )
                 warnings += 1
 
             rules.append((idx, rtype, val, line))
@@ -122,7 +125,10 @@ def lint_geosite_file(filepath: Path) -> tuple[int, int]:
                     # check-dead removes lines by value: a dead full:x would take a live domain:x with it
                     error(idx, f"'{line}' repeats 'domain:{parent}' on line {domain_rules[parent]}")
                 else:
-                    print(f"[WARN] [{fn}:{idx}] '{line}' is redundant (covered by 'domain:{parent}' on line {domain_rules[parent]})")
+                    print(
+                        f"[WARN] [{fn}:{idx}] '{line}' is redundant "
+                        f"(covered by 'domain:{parent}' on line {domain_rules[parent]})"
+                    )
                     warnings += 1
                 break
 

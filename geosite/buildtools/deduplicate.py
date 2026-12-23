@@ -333,7 +333,8 @@ def check_one_domain(
     if ru_responded < 1 or foreign_responded < 2:
         return idx, header, f"  → KEEP    [insufficient responses]  {detail}", False
     if nodes_ok > 0:
-        return idx, header, f"  → CANDIDATE [{nodes_ok} direct, {nodes_nxdomain} nxdomain / {responded} responded]  {detail}", True
+        counts = f"{nodes_ok} direct, {nodes_nxdomain} nxdomain / {responded} responded"
+        return idx, header, f"  → CANDIDATE [{counts}]  {detail}", True
     return idx, header, f"  → KEEP    [{nodes_ok}/{responded} direct]  {detail}", False
 
 
