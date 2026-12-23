@@ -111,6 +111,19 @@ class LintRulesTest(unittest.TestCase):
         self.assertLess(len(out.getvalue()), 1000)
 
 
+class RoutingSimulationTest(unittest.TestCase):
+    def test_missing_category_is_an_error(self):
+        # Skipping it let the suite pass while the profile referenced a category that does not exist
+        routing = load_buildtool("test_routing")
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = Path(tmp) / "X.JSON"
+            cfg.write_text(json.dumps({"ProxySites": ["geosite:no-such-category"]}), encoding="utf-8")
+            with self.assertRaisesRegex(FileNotFoundError, "no-such-category"):
+                routing.RoutingTestSuite().resolve_json(cfg, "x.example")
+            with self.assertRaises(FileNotFoundError):
+                routing.GeositeMatcher("gone", Path(tmp) / "gone")
+
+
 class GeoblockReportTest(unittest.TestCase):
     def test_lists_are_read_as_plain_or_hosts_format(self):
         report = load_buildtool("geoblock_report")

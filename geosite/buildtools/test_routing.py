@@ -39,8 +39,6 @@ class GeositeMatcher:
         self._load(rules_path)
 
     def _load(self, filepath: Path) -> None:
-        if not filepath.is_file():
-            return
         with open(filepath, "r", encoding="utf-8") as f:
             for raw_line in f:
                 rule = parse_rule(raw_line)
@@ -134,26 +132,14 @@ class RoutingTestSuite:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
 
-        # BlockSites
-        for entry in cfg.get("BlockSites", []):
-            cat = entry.removeprefix("geosite:")
-            matcher = self.matchers.get(cat)
-            if matcher and matcher.matches(domain):
-                return "BLOCK"
-
-        # ProxySites
-        for entry in cfg.get("ProxySites", []):
-            cat = entry.removeprefix("geosite:")
-            matcher = self.matchers.get(cat)
-            if matcher and matcher.matches(domain):
-                return "PROXY"
-
-        # DirectSites
-        for entry in cfg.get("DirectSites", []):
-            cat = entry.removeprefix("geosite:")
-            matcher = self.matchers.get(cat)
-            if matcher and matcher.matches(domain):
-                return "DIRECT"
+        # RouteOrder: block -> proxy -> direct
+        for key, route in (("BlockSites", "BLOCK"), ("ProxySites", "PROXY"), ("DirectSites", "DIRECT")):
+            for entry in cfg.get(key, []):
+                cat = entry.removeprefix("geosite:")
+                if cat not in self.matchers:
+                    raise FileNotFoundError(f"{config_path.name} references missing category: {GEOSITE_DATA_DIR / cat}")
+                if self.matchers[cat].matches(domain):
+                    return route
 
         if cfg.get("GlobalProxy") in (True, "true"):
             return "PROXY"
