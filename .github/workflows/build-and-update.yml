@@ -116,38 +116,50 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p downloads
-          pids=()
-          ${{ env.CURL }} -o antifilterdownloadcommunity.txt https://community.antifilter.download/list/community.lst & pids+=($!)
-          ${{ env.CURL }} -o refilter.txt https://raw.githubusercontent.com/1andrevich/Re-filter-lists/refs/heads/main/ipsum.lst & pids+=($!)
-          ${{ env.CURL }} -o refiltercommunity.txt https://raw.githubusercontent.com/1andrevich/Re-filter-lists/refs/heads/main/community_ips.lst & pids+=($!)
-          ${{ env.CURL }} -o antifilternetwork.txt https://antifilter.network/download/ip.lst & pids+=($!)
-          ${{ env.CURL }} -o cdn.lst https://raw.githubusercontent.com/mansourjabin/cdn-ip-database/refs/heads/main/data/cdn.lst & pids+=($!)
-          ${{ env.CURL }} -o merged.sum https://raw.githubusercontent.com/PentiumB/CDN-RuleSet/refs/heads/main/release/merged.sum & pids+=($!)
-          ${{ env.CURL }} -o downloads/geolite2-cidr.csv https://github.com/sapics/ip-location-db/releases/download/latest/geolite2-country-ipv4-cidr.csv & pids+=($!)
-          ${{ env.CURL }} -o downloads/dbip-cidr.csv https://github.com/sapics/ip-location-db/releases/download/latest/dbip-country-ipv4-cidr.csv & pids+=($!)
-          ${{ env.CURL }} -o ipinfo_ru.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/ru.lst & pids+=($!)
-          ${{ env.CURL }} -o ipinfo_by.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/by.lst & pids+=($!)
-          ${{ env.CURL }} -o downloads/GeoLite2-ASN-CSV.zip https://raw.githubusercontent.com/Loyalsoldier/geoip/refs/heads/release/GeoLite2-ASN-CSV.zip & pids+=($!)
+          git -C "$GITHUB_WORKSPACE" show origin/release:list-counts.txt > "$RUNNER_TEMP/prev-counts.txt" 2>/dev/null || true
 
-          for pid in "${pids[@]}"; do
-            wait "$pid"
+          # Called from "if", so "set -e" is off inside: whatever may fail must return by itself
+          fetch_and_check() {
+            local pid pids=() failed=0
+            ${{ env.CURL }} -o antifilterdownloadcommunity.txt https://community.antifilter.download/list/community.lst & pids+=($!)
+            ${{ env.CURL }} -o refilter.txt https://raw.githubusercontent.com/1andrevich/Re-filter-lists/refs/heads/main/ipsum.lst & pids+=($!)
+            ${{ env.CURL }} -o refiltercommunity.txt https://raw.githubusercontent.com/1andrevich/Re-filter-lists/refs/heads/main/community_ips.lst & pids+=($!)
+            ${{ env.CURL }} -o antifilternetwork.txt https://antifilter.network/download/ip.lst & pids+=($!)
+            ${{ env.CURL }} -o cdn.lst https://raw.githubusercontent.com/mansourjabin/cdn-ip-database/refs/heads/main/data/cdn.lst & pids+=($!)
+            ${{ env.CURL }} -o merged.sum https://raw.githubusercontent.com/PentiumB/CDN-RuleSet/refs/heads/main/release/merged.sum & pids+=($!)
+            ${{ env.CURL }} -o downloads/geolite2-cidr.csv https://github.com/sapics/ip-location-db/releases/download/latest/geolite2-country-ipv4-cidr.csv & pids+=($!)
+            ${{ env.CURL }} -o downloads/dbip-cidr.csv https://github.com/sapics/ip-location-db/releases/download/latest/dbip-country-ipv4-cidr.csv & pids+=($!)
+            ${{ env.CURL }} -o ipinfo_ru.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/ru.lst & pids+=($!)
+            ${{ env.CURL }} -o ipinfo_by.lst https://raw.githubusercontent.com/Davoyan/ipinfo/refs/heads/main/geo/geoip/by.lst & pids+=($!)
+            ${{ env.CURL }} -o downloads/GeoLite2-ASN-CSV.zip https://raw.githubusercontent.com/Loyalsoldier/geoip/refs/heads/release/GeoLite2-ASN-CSV.zip & pids+=($!)
+
+            # Wait for all of them, or a leftover curl would write into the next attempt's files
+            for pid in "${pids[@]}"; do
+              wait "$pid" || failed=1
+            done
+            [ "$failed" = 0 ] || return 1
+
+            # sapics *-cidr.csv rows are "cidr,country": take RU & BY from GeoLite2 and DB-IP
+            awk -F, '$2=="RU"{print $1}' downloads/geolite2-cidr.csv > geolite_ru.lst || return 1
+            awk -F, '$2=="BY"{print $1}' downloads/geolite2-cidr.csv > geolite_by.lst || return 1
+            awk -F, '$2=="RU"{print $1}' downloads/dbip-cidr.csv > dbip_ru.lst || return 1
+            awk -F, '$2=="BY"{print $1}' downloads/dbip-cidr.csv > dbip_by.lst || return 1
+            test -s geolite_by.lst && test -s dbip_by.lst && test -s downloads/GeoLite2-ASN-CSV.zip || return 1
+
+            # Empty, HTML or shrunken lists stop the build (floors and rules: tools/pinrouting/cli/check_iplists.py).
+            # Writes list-counts.txt, which the release branch keeps as the baseline for the next run.
+            PYTHONPATH="$GITHUB_WORKSPACE/tools" python3 -m pinrouting check-iplists downloads . \
+              --prev "$RUNNER_TEMP/prev-counts.txt" ${{ inputs.accept_list_sizes && '--accept' || '' }}
+          }
+
+          # antifilter.network sometimes answers 200 with an empty or cut list, which curl --retry takes for success
+          for attempt in 1 2 3; do
+            if fetch_and_check; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "::warning::GeoIP inputs failed on attempt $attempt of 3, downloading again in 5 minutes"
+            sleep 300
           done
 
-          test -s downloads/geolite2-cidr.csv && test -s downloads/dbip-cidr.csv
-          # sapics *-cidr.csv rows are "cidr,country": take RU & BY from GeoLite2 and DB-IP
-          awk -F, '$2=="RU"{print $1}' downloads/geolite2-cidr.csv > geolite_ru.lst
-          awk -F, '$2=="BY"{print $1}' downloads/geolite2-cidr.csv > geolite_by.lst
-          awk -F, '$2=="RU"{print $1}' downloads/dbip-cidr.csv > dbip_ru.lst
-          awk -F, '$2=="BY"{print $1}' downloads/dbip-cidr.csv > dbip_by.lst
-
-          # Empty, HTML or shrunken lists stop the build (floors and rules: tools/pinrouting/cli/check_iplists.py).
-          # Writes list-counts.txt, which the release branch keeps as the baseline for the next run.
-          git -C "$GITHUB_WORKSPACE" show origin/release:list-counts.txt > "$RUNNER_TEMP/prev-counts.txt" 2>/dev/null || true
-          PYTHONPATH="$GITHUB_WORKSPACE/tools" python3 -m pinrouting check-iplists downloads . \
-            --prev "$RUNNER_TEMP/prev-counts.txt" ${{ inputs.accept_list_sizes && '--accept' || '' }}
-
-          test -s geolite_by.lst && test -s dbip_by.lst
-          test -s downloads/GeoLite2-ASN-CSV.zip
           unzip -j downloads/GeoLite2-ASN-CSV.zip '*/GeoLite2-ASN-Blocks-*.csv' -d ./geolite2
           rm -rf downloads
           ls -l ./geolite2/
