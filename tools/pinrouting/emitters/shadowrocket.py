@@ -36,6 +36,7 @@ class ShadowrocketEmitter:
     ) -> int:
         out_lines: list[str] = []
         rule_count = 0
+        dropped = 0
 
         with open(src_path, "r", encoding="utf-8") as f:
             for raw_line in f:
@@ -44,6 +45,10 @@ class ShadowrocketEmitter:
                     out_lines.append(converted)
                     if not converted.startswith("#"):
                         rule_count += 1
+                elif parse_rule(raw_line):
+                    dropped += 1
+        if dropped:
+            print(f"  ! {src_path.name}: {dropped} regexp rule(s) work in Happ/INCY only, Shadowrocket has no equivalent")
 
         with open(dst_path, "w", encoding="utf-8") as f:
             f.write(f"# NAME: {src_path.name}.list\n")

@@ -280,6 +280,13 @@ class LintProfilesTest(unittest.TestCase):
 
 
 class ShadowrocketProfileTest(unittest.TestCase):
+    def test_dropped_regexp_rules_are_reported(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            src, dst = Path(tmp) / "cat", Path(tmp) / "cat.list"
+            src.write_text("# note\n\ndomain:x.example\nregexp:^nas$\n", encoding="utf-8")
+            self.assertEqual(ShadowrocketEmitter(Path(tmp)).build_ruleset_file(src, dst, repo="o/r", updated_str=""), 1)
+        self.assertIn("cat: 1 regexp rule(s)", out.getvalue())
+
     def test_ip_rule_without_equivalent_is_an_error(self):
         cfg = ProfileConfig.from_dict({"Name": "x", "DirectIp": ["geoip:private"], "BlockIp": ["203.0.113.0/24"]})
         with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, "203.0.113.0/24"):
