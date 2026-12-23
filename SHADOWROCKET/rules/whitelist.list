@@ -1,7 +1,7 @@
 # NAME: whitelist.list
 # TOTAL: 853
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-23 20:04:27 UTC
+# UPDATED: 2026-12-23 20:32:03 UTC
 # Direct for checkers
 DOMAIN-SUFFIX,ipify.org
 DOMAIN-SUFFIX,checkip.amazonaws.com
