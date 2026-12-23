@@ -38,7 +38,7 @@ env:
   # Upstream builders are pinned: their code runs in a job that can push to this repo.
   # Bump these SHAs deliberately after reviewing upstream changes.
   GEOIP_BUILDER_REF: e1c7dda900c2b269dfc40cf5f37ab83ee59614b8       # Loyalsoldier/geoip
-  GEOSITE_BUILDER_REF: f68dab92e2ce656bbd81a4ae424de79b179f0f77     # v2fly/domain-list-community
+  GEOSITE_BUILDER_REF: bf50a0d286e8722e0cf80a5b2df18b60f5ef2d2f     # v2fly/domain-list-community
 
 jobs:
   build:
