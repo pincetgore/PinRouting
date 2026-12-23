@@ -253,6 +253,54 @@ class DomainLivenessTest(unittest.TestCase):
             self.assertFalse(alive("ent.example", suffix=False))
             self.assertFalse(alive("dead.example", suffix=True))
 
+    def test_dead_only_when_every_resolver_says_nxdomain(self):
+        import dns.asyncresolver
+        import dns.exception
+        import dns.resolver
+        from pinrouting.cli.check_dead import check_domain_liveness
+
+        gone, timeout, no_a = dns.resolver.NXDOMAIN, dns.exception.Timeout, dns.resolver.NoAnswer
+        for answers, alive in (
+            ((gone, gone, gone), False),
+            ((gone, gone, timeout), True),
+            ((timeout, timeout, timeout), True),
+            ((gone, gone, no_a), True),
+            ((gone, gone, None), True),
+        ):
+            by_server = dict(zip(("192.0.2.1", "192.0.2.2", "192.0.2.3"), answers, strict=True))
+
+            async def fake_resolve(self, name, rdtype, by_server=by_server):
+                if error := by_server[self.nameservers[0]]:
+                    raise error
+                return object()
+
+            with self.subTest(answers=answers), \
+                    mock.patch.object(dns.asyncresolver.Resolver, "resolve", fake_resolve):
+                result = asyncio.run(check_domain_liveness("x.example", list(by_server), retries=0))
+                self.assertEqual(result[0], alive, result[1])
+
+    def test_only_remove_deletes_and_never_from_excluded_files(self):
+        from pinrouting.cli import check_dead
+
+        async def fake_liveness(domain, **_):
+            return domain != "dead.example", "fake"
+
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(check_dead, "check_domain_liveness", fake_liveness):
+            data = Path(tmp) / "geosite/data"
+            data.mkdir(parents=True)
+            (Path(tmp) / "profiles").mkdir()
+            source = "domain:live.example\ndomain:dead.example\n"
+            for name in ("cat", "skipped"):
+                (data / name).write_text(source, encoding="utf-8")
+            args = ["--root-dir", tmp, "--exclude-files", "skipped"]
+
+            self.assertEqual(check_dead.main(args), 0)
+            self.assertEqual((data / "cat").read_text(encoding="utf-8"), source)  # dry run
+            self.assertEqual(check_dead.main([*args, "--remove"]), 0)
+            self.assertEqual((data / "cat").read_text(encoding="utf-8"), "domain:live.example\n")
+            self.assertEqual((data / "skipped").read_text(encoding="utf-8"), source)
+
     def test_moved_or_dead_dns_hosts_pin_is_reported(self):
         import dns.resolver
         from pinrouting.cli.check_dead import stale_dns_hosts
