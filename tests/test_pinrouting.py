@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import http.client
 import importlib.util
@@ -563,6 +564,24 @@ class BuiltFilesTest(unittest.TestCase):
         ):
             with self.subTest(name=name):
                 self.assertEqual(self.lines(f"SHADOWROCKET/rules/{name}.list"), rules)
+
+    def test_happ_and_incy_files(self):
+        cdn = "https://cdn.jsdelivr.net/gh"
+        for client, scheme in (("HAPP", "happ"), ("INCY", "incy")):
+            with self.subTest(client=client):
+                config = json.loads((self.root / client / "MINI.JSON").read_text(encoding="utf-8"))
+                self.assertEqual(config["Geoipurl"], f"{cdn}/o/r@{self.GEODATA_REF}/geoip.dat")
+                self.assertEqual(config["Geositeurl"], f"{cdn}/o/r@{self.GEODATA_REF}/geosite.dat")
+                self.assertEqual(config["LastUpdated"], "1800000000")
+
+                prefix, _, payload = self.lines(f"{client}/MINI.DEEPLINK")[0].partition("/onadd/")
+                self.assertEqual(prefix, f"{scheme}://routing")
+                # Same profile, but on @release: a deeplink is imported once and never refreshed
+                release = {"Geoipurl": f"{cdn}/pincetgore/PinRouting@release/geoip.dat",
+                           "Geositeurl": f"{cdn}/pincetgore/PinRouting@release/geosite.dat"}
+                self.assertEqual(json.loads(base64.b64decode(payload)), config | release)
+        self.assertEqual(self.lines("INCY/MINI.AUTOLINK"),
+                         ["incy://autorouting/onadd/https://raw.githubusercontent.com/o/r/main/INCY/MINI.JSON"])
 
 
 class ProfileConfigTest(unittest.TestCase):
