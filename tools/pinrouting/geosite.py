@@ -46,14 +46,17 @@ def remove_domains(path: Path, domains: set[str]) -> int:
     lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
     kept: list[str] = []
     removed = 0
+    after_removed = False
     for line in lines:
         rule = parse_rule(line)
         if rule and rule[0] in ("domain", "full") and rule[1] in domains:
             removed += 1
+            after_removed = True
             continue
         # Collapse the blank line left behind into the previous one
-        if not line.strip() and kept and not kept[-1].strip():
+        if after_removed and not line.strip() and kept and not kept[-1].strip():
             continue
+        after_removed = False
         kept.append(line)
     path.write_text("".join(kept).rstrip() + "\n", encoding="utf-8")
     return removed

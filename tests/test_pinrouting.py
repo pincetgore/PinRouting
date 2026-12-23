@@ -189,6 +189,14 @@ class RemoveDomainsTest(unittest.TestCase):
             )
 
 
+    def test_blank_lines_collapse_only_where_a_rule_was_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat"
+            path.write_text("a.example\n\n\nb.example\n\ndead.example\n\nc.example\n", encoding="utf-8")
+            self.assertEqual(remove_domains(path, {"dead.example"}), 1)
+            self.assertEqual(path.read_text(encoding="utf-8"), "a.example\n\n\nb.example\n\nc.example\n")
+
+
 @unittest.skipUnless(importlib.util.find_spec("dns"), "dnspython is not installed")
 class DomainLivenessTest(unittest.TestCase):
     def test_suffix_rule_alive_when_subdomain_resolves(self):
