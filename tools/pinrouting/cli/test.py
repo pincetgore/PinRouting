@@ -13,7 +13,10 @@ def run_tests(root_dir: Path) -> int:
     # flush: in CI logs our buffered lines would otherwise land after unittest's stderr and the child's output
     print("Running unit tests (tests/)...", flush=True)
     suite = unittest.defaultTestLoader.discover(str(root_dir / "tests"))
-    unit_ok = unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful()
+    found = suite.countTestCases()
+    if not found:  # wasSuccessful() is True for an empty run
+        print("❌ No unit tests found in tests/", flush=True)
+    unit_ok = unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful() and found > 0
 
     test_script = root_dir / "geosite" / "buildtools" / "test_routing.py"
     print(f"\nRunning regression test suite: {test_script.name}...", flush=True)
