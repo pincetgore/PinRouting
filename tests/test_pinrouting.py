@@ -20,7 +20,9 @@ from pinrouting.cli.check_iplists import (
     check_download,
     check_downloads,
 )
+from pinrouting.cli.check_iplists import main as check_iplists_main
 from pinrouting.cli.lint import lint_profiles
+from pinrouting.cli.lint import main as lint_main
 from pinrouting.emitters.shadowrocket import ShadowrocketEmitter
 from pinrouting.geosite import is_valid_domain, parse_rule, remove_domains
 from pinrouting.models import ProfileConfig, ProfileError
@@ -318,6 +320,44 @@ class LintProfilesTest(unittest.TestCase):
         self.assertIn("'missing'", errors[0])
         self.assertIn("'.DS_Store'", errors[1])
         self.assertIn("'gone'", errors[2])
+
+
+class ExitCodeTest(unittest.TestCase):
+    """CI looks only at the exit code: a gate that finds the problem and returns 0 publishes it."""
+
+    def test_check_iplists_output(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            (Path(tmp) / "direct.txt").write_text("10.0.0.0/7\n", encoding="utf-8")
+            (Path(tmp) / "whitelist.txt").write_text("10.0.0.0/14\n", encoding="utf-8")
+            self.assertEqual(check_iplists_main(["output", tmp]), 0)
+            (Path(tmp) / "whitelist.txt").write_text("0.0.0.0/0\n", encoding="utf-8")
+            self.assertEqual(check_iplists_main(["output", tmp]), 1)
+        self.assertIn("::error::whitelist.txt", out.getvalue())
+
+    def test_lint(self):
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            root = Path(tmp)
+            for d in ("profiles", "geosite/data", "geosite/buildtools", "geoip"):
+                (root / d).mkdir(parents=True)
+            (root / "geoip/config.json").write_text('{"input": []}', encoding="utf-8")
+            profile, rules_linter = root / "profiles/X.json", root / "geosite/buildtools/lint_rules.py"
+            for name, linter_code, expected in (("x", 0, 0), ("", 0, 1), ("x", 1, 1)):
+                with self.subTest(name=name, linter_code=linter_code):
+                    profile.write_text(json.dumps({"Name": name}), encoding="utf-8")
+                    rules_linter.write_text(f"raise SystemExit({linter_code})\n", encoding="utf-8")
+                    self.assertEqual(lint_main(["--root-dir", tmp]), expected)
+
+    def test_lint_rules(self):
+        lint_rules = load_buildtool("lint_rules")
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.multiple(lint_rules, GEOSITE_DIR=Path(tmp), GEOIP_DIR=Path(tmp) / "none"):
+            rules = Path(tmp) / "cat"
+            rules.write_text("domain:x.example\n", encoding="utf-8")
+            lint_rules.main()
+            rules.write_text("domain:-bad-.example\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as cm:
+                lint_rules.main()
+        self.assertEqual(cm.exception.code, 1)
 
 
 class ShadowrocketProfileTest(unittest.TestCase):
