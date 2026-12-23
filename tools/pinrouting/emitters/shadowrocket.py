@@ -16,7 +16,7 @@ SR_RULE_TYPES = {"domain": "DOMAIN-SUFFIX", "full": "DOMAIN", "keyword": "DOMAIN
 
 
 class ShadowrocketEmitter:
-    def __init__(self, root_dir: Path):
+    def __init__(self, root_dir: Path) -> None:
         self.root_dir = root_dir
         self.geosite_data_dir = root_dir / "geosite" / "data"
         self.rules_dir = root_dir / "SHADOWROCKET" / "rules"

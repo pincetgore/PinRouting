@@ -12,6 +12,7 @@ import base64
 import json
 import re
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -30,7 +31,7 @@ RELEASE_GEODATA_URL = re.compile(r"https://cdn\.jsdelivr\.net/gh/[^/@]+/[^/@]+@r
 class GeositeMatcher:
     """Matches domains against geosite rule definitions."""
 
-    def __init__(self, category: str, rules_path: Path):
+    def __init__(self, category: str, rules_path: Path) -> None:
         self.category = category
         self.domain_suffixes: set[str] = set()
         self.full_domains: set[str] = set()
@@ -95,7 +96,7 @@ def shadowrocket_rule_matches(rtype: str, value: str, domain: str) -> bool:
 class ShadowrocketListMatcher:
     """Matches domains against a generated SHADOWROCKET/rules/*.list file (what the client really loads)."""
 
-    def __init__(self, list_path: Path):
+    def __init__(self, list_path: Path) -> None:
         self.rules: list[tuple[str, str]] = []
         with open(list_path, "r", encoding="utf-8") as f:
             for raw in f:
@@ -113,7 +114,7 @@ class ShadowrocketListMatcher:
 class RoutingTestSuite:
     """Loads configs and tests domain routing decisions."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.matchers: dict[str, GeositeMatcher] = {}
         for item in GEOSITE_DATA_DIR.iterdir():
             if item.is_file() and not item.name.startswith("."):
@@ -274,13 +275,13 @@ class RoutingTestSuite:
         failed = 0
         total = 0
 
-        def happ(profile: str):
+        def happ(profile: str) -> tuple[str, Callable[[str], str]]:
             return "HAPP", lambda d: self.resolve_json(REPO_ROOT / "HAPP" / f"{profile}.JSON", d)
 
-        def incy(profile: str):
+        def incy(profile: str) -> tuple[str, Callable[[str], str]]:
             return "INCY", lambda d: self.resolve_json(REPO_ROOT / "INCY" / f"{profile}.JSON", d)
 
-        def shadowrocket(profile: str):
+        def shadowrocket(profile: str) -> tuple[str, Callable[[str], str]]:
             def resolve(d: str) -> str:
                 res = self._resolve_shadowrocket(SHADOWROCKET_DIR / f"{profile}.CONF", d)
                 return "BLOCK" if res in ("REJECT", "REJECT-DROP") else res
@@ -345,7 +346,7 @@ class RoutingTestSuite:
         return 1 if failed > 0 else 0
 
 
-def main():
+def main() -> None:
     suite = RoutingTestSuite()
     sys.exit(suite.run_tests())
 

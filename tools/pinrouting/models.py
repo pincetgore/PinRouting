@@ -27,7 +27,7 @@ RouteOrder = Literal["block-proxy-direct"]
 class ProfileError(ValueError):
     """Every problem found in one profile, so a single run reports them all."""
 
-    def __init__(self, problems: list[str]):
+    def __init__(self, problems: list[str]) -> None:
         super().__init__("\n".join(problems))
         self.problems = problems
 

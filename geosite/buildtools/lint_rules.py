@@ -212,7 +212,7 @@ def lint_geoip_file(filepath: Path) -> tuple[int, int]:
     return errors, warnings
 
 
-def main():
+def main() -> None:
     total_errors = 0
     total_warnings = 0
 
