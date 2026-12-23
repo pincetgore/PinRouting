@@ -64,7 +64,8 @@ def check_downloads(directory: Path, prev_file: Path | None, accept: bool) -> li
     if accept:
         print("::warning::accept_list_sizes: today's list sizes become the new baseline")
     elif prev_file and prev_file.is_file() and (tokens := prev_file.read_text(encoding="utf-8").split()):
-        prev = dict(zip(tokens[::2], map(int, tokens[1::2])))  # lines are "<file> <count>"
+        # Lines are "<file> <count>"; strict: a cut file must not quietly drop a list to its fixed floor
+        prev = dict(zip(tokens[::2], map(int, tokens[1::2]), strict=True))
     else:
         print("::warning::No list-counts.txt in the release branch: only the fixed floors are checked")
 

@@ -387,6 +387,9 @@ class IpListGateTest(unittest.TestCase):
             self.assertEqual(check_downloads(d, baseline, accept=False), [])  # reads its own output back
 
             yesterday = d / "prev.txt"
+            yesterday.write_text("refilter.txt 30000\nmerged.sum\n")  # cut off
+            with self.assertRaises(ValueError):
+                check_downloads(d, yesterday, accept=False)
             yesterday.write_text("refilter.txt 30000\n")
             baseline.unlink()
             errors = check_downloads(d, yesterday, accept=False)
