@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import http.client
 import importlib.util
 import io
 import json
@@ -149,6 +150,16 @@ class DeduplicateTest(unittest.TestCase):
         self.assertTrue(check(direct))
         self.assertTrue(check(nxdomain))  # direct where it resolves, gone elsewhere: still a candidate
         self.assertFalse(check(ipv6_only))  # abroad it lives on IPv6 we cannot place: keep it
+
+    def test_truncated_response_is_retried_not_raised(self):
+        # One cut-off check-host.net answer used to kill the whole run and lose every result
+        dedup = load_buildtool("deduplicate")
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.side_effect = http.client.IncompleteRead(b"{")
+        with mock.patch.object(dedup.urllib.request, "urlopen", return_value=resp) as urlopen, \
+                mock.patch.object(dedup.time, "sleep"):
+            self.assertIsNone(dedup.curl_json("https://x.example"))
+        self.assertEqual(urlopen.call_count, 3)
 
     def test_inline_comment_keeps_the_cidr(self):
         nets, _ = load_buildtool("deduplicate").parse_cidrs_from_text("10.0.0.0/24 # office # floor 2\n")

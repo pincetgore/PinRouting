@@ -22,11 +22,11 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import ipaddress
 import json
 import sys
 import time
-import urllib.error
 import urllib.request
 from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -79,7 +79,7 @@ def http_get(url: str, timeout: int = 5, headers: dict[str, str] | None = None, 
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read().decode("utf-8", errors="replace")
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (http.client.HTTPException, OSError):  # a body cut short is IncompleteRead, not an OSError
             if attempt == retries - 1:
                 raise
             time.sleep(1)
@@ -92,7 +92,7 @@ def curl_json(url: str) -> dict[str, Any] | None:
         data_str = http_get(url, timeout=5, headers={"Accept": "application/json"}, retries=3)
         res = json.loads(data_str)
         return res if isinstance(res, dict) else None
-    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+    except (http.client.HTTPException, OSError, json.JSONDecodeError):
         return None
 
 
