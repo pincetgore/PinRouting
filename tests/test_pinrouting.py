@@ -394,6 +394,12 @@ class ProfileConfigTest(unittest.TestCase):
                          "a.example", "domain:example.org", "10.0.0.0/33"):
             self.assertIn(expected, str(cm.exception))
 
+    def test_empty_addresses_and_broken_hosts_are_rejected(self):
+        for key, value in (("RemoteDNSDomain", ""), ("DomesticDNSDomain", " "), ("Geoipurl", ""), ("Geositeurl", ""),
+                           ("DnsHosts", {"a.example = 203.0.113.7\n[Rule]": "203.0.113.7"})):
+            with self.subTest(key=key), self.assertRaisesRegex(ProfileError, key):
+                ProfileConfig.from_dict({"Name": "x", key: value})
+
     def test_wrong_json_types_are_profile_errors(self):
         # lint reports ProfileError per file; anything else crashed it with a traceback
         for key, value in (("DnsHosts", ["a.example"]), ("DnsHosts", {"a.example": 1}), ("DirectSites", [1]),

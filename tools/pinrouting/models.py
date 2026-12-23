@@ -13,6 +13,8 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
+from pinrouting.geosite import is_valid_domain
+
 _CDN = "https://cdn.jsdelivr.net/gh/pincetgore/PinRouting@release"
 
 Flag = Literal["true", "false"]  # strings, not booleans, per Happ/INCY spec
@@ -113,7 +115,13 @@ class ProfileConfig:
         ]
 
     def _setting_problems(self) -> list[str]:
-        problems = [] if self.name else ["Profile Name cannot be empty"]
+        problems = [
+            f"{f.metadata['key']} cannot be empty"
+            for f in fields(self)
+            if _HINTS[f.name] is str and not getattr(self, f.name).strip()
+        ]
+        # A host goes into the Shadowrocket .CONF as is: a line break in it would add lines to the config
+        problems += [f"Invalid host '{d}' in DnsHosts" for d in self.dns_hosts if not is_valid_domain(d.lower())]
         for f in fields(self):
             allowed = _CHOICES.get(f.name)
             value = getattr(self, f.name)
