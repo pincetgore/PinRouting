@@ -52,7 +52,7 @@ class GeositeMatcher:
                 elif rtype == "keyword":
                     self.keywords.append(val)
                 elif rtype == "regexp":
-                    self.regexps.append(re.compile(val, re.IGNORECASE))
+                    self.regexps.append(re.compile(val))  # case-sensitive, like Go regexp in the clients
 
     def matches(self, domain: str) -> bool:
         domain = domain.lower().strip(".")

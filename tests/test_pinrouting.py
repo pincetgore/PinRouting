@@ -123,6 +123,16 @@ class RoutingSimulationTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 routing.GeositeMatcher("gone", Path(tmp) / "gone")
 
+    def test_regexp_is_case_sensitive(self):
+        # Domains are matched in lower case, so an upper-case regexp never fires in a client
+        routing = load_buildtool("test_routing")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cat"
+            path.write_text("regexp:^API\\.\nregexp:^cdn[0-9]\\.\n", encoding="utf-8")
+            matcher = routing.GeositeMatcher("cat", path)
+        self.assertFalse(matcher.matches("api.example"))
+        self.assertTrue(matcher.matches("CDN1.example"))
+
 
 class GeoblockReportTest(unittest.TestCase):
     def test_lists_are_read_as_plain_or_hosts_format(self):
