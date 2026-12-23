@@ -502,6 +502,69 @@ class BuildTest(unittest.TestCase):
                 build_all(root, repo="o/r", epoch="abc")
 
 
+class BuiltFilesTest(unittest.TestCase):
+    """Builds one small profile the way CI does and reads what the clients would download."""
+
+    GEODATA_REF = "a" * 40
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        sources = {
+            "profiles/MINI.json": json.dumps({
+                "Name": "Mini",
+                "DnsHosts": {"a.example": "203.0.113.7"},
+                "ProxySites": ["geosite:foreign"],
+                "DirectSites": ["geosite:local"],
+                "DirectIp": ["geoip:direct", "geoip:whitelist"],
+            }),
+            "geosite/data/foreign": "domain:foreign.example\n",
+            "geosite/data/local": "full:local.example\n",
+            "text/direct.txt": "77.88.0.0/18\n2a02:6b8::/32\n",
+            "text/whitelist.txt": "213.24.64.0/24\n",
+        }
+        for name, text in sources.items():
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.root / name).write_text(text, encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()):
+            build_all(self.root, repo="o/r", epoch="1800000000", geoip_text_dir=self.root / "text",
+                      geodata_ref=self.GEODATA_REF)
+
+    def lines(self, name: str) -> list[str]:
+        """Lines of a built file without comments and blanks."""
+        text = (self.root / name).read_text(encoding="utf-8")
+        return [ln for ln in text.splitlines() if ln and not ln.startswith("#")]
+
+    def test_shadowrocket_conf(self):
+        conf = self.lines("SHADOWROCKET/MINI.CONF")
+        raw = "https://raw.githubusercontent.com/o/r/main/SHADOWROCKET"
+        for line in (
+            "dns-server = https://dns.quad9.net/dns-query, 9.9.9.9",
+            "fallback-dns-server = https://common.dot.dns.yandex.net/dns-query, 77.88.8.8, system",
+            f"update-url = {raw}/MINI.CONF",
+            "a.example = 203.0.113.7",
+        ):
+            self.assertIn(line, conf)
+        self.assertEqual(conf[conf.index("[Rule]") + 1:], [
+            f"RULE-SET,{raw}/rules/foreign.list,PROXY",
+            f"RULE-SET,{raw}/rules/local.list,DIRECT",
+            f"RULE-SET,{raw}/rules/direct-ips.list,DIRECT",
+            f"RULE-SET,{raw}/rules/whitelist-ips.list,DIRECT",
+            "FINAL,PROXY",
+        ])
+
+    def test_shadowrocket_lists(self):
+        for name, rules in (
+            ("foreign", ["DOMAIN-SUFFIX,foreign.example"]),
+            ("local", ["DOMAIN,local.example"]),
+            ("direct-ips", ["IP-CIDR,77.88.0.0/18", "IP-CIDR6,2a02:6b8::/32"]),
+            ("whitelist-ips", ["IP-CIDR,213.24.64.0/24"]),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(self.lines(f"SHADOWROCKET/rules/{name}.list"), rules)
+
+
 class ProfileConfigTest(unittest.TestCase):
     def test_unknown_key_is_an_error(self):
         with self.assertRaisesRegex(ValueError, "ProxySite"):
