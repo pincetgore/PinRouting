@@ -29,6 +29,7 @@ import sys
 import time
 import urllib.request
 from bisect import bisect_right
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -278,62 +279,37 @@ def check_one_domain(
     if not node_ips:
         return idx, header, "  → KEEP (API error)", False
 
-    nodes_ok = 0
-    nodes_nxdomain = 0
-    nodes_outside = 0
-    ru_missing = 0
-    foreign_missing = 0
+    kinds: Counter[str] = Counter()
+    ru_responded = 0
     detail_parts: list[str] = []
 
-    # Проверяем ответы российских серверов (с ранним выходом при OUTSIDE)
-    for node in RU_NODES:
-        if node not in node_ips:
-            ru_missing += 1
-            detail_parts.append(f"{node.split('.')[0]}=NO_RESP")
+    # Российские серверы, затем зарубежные; в группе берём первый ответивший
+    for group in [[node] for node in RU_NODES] + FOREIGN_NODES:
+        node = next((n for n in group if n in node_ips), None)
+        if node is None:
+            detail_parts.append(f"{group[0].split('.')[0]}=NO_RESP")
             continue
         kind = classify_node(node_ips[node], node.split(".")[0], intervals, starts, detail_parts)
-        if kind == "direct":
-            nodes_ok += 1
-        elif kind == "nxdomain":
-            nodes_nxdomain += 1
-        else:
-            nodes_outside += 1
+        kinds[kind] += 1
+        ru_responded += node in RU_NODES
+        if kind == "outside":
             break  # уже точно KEEP — дальше проверять не нужно
 
-    # Проверяем ответы зарубежных серверов (если ещё не нашли OUTSIDE)
-    if nodes_outside == 0:
-        for group in FOREIGN_NODES:
-            node = next((n for n in group if n in node_ips), None)
-            if node is None:
-                foreign_missing += 1
-                detail_parts.append(f"{group[0].split('.')[0]}=NO_RESP")
-                continue
-            tag = node.split(".")[0]
-            kind = classify_node(node_ips[node], tag, intervals, starts, detail_parts)
-            if kind == "direct":
-                nodes_ok += 1
-            elif kind == "nxdomain":
-                nodes_nxdomain += 1
-            else:
-                nodes_outside += 1
-                break  # уже точно KEEP
-
     detail = "  ".join(detail_parts)
-    responded = nodes_ok + nodes_nxdomain + nodes_outside
+    nodes_ok = kinds["direct"]
+    responded = kinds.total()
 
     # Принятие решения:
     # - Должны ответить минимум 1 российский и 2 зарубежных сервера
     # - Если хоть один сервер нашёл IP вне direct — оставляем домен
     # - Если хоть один сервер дал direct, а остальные direct или NXDOMAIN — кандидат
     # - Если все дали NXDOMAIN — не кандидат: мёртвыми доменами занимается check-dead
-    ru_responded = len(RU_NODES) - ru_missing
-    foreign_responded = len(FOREIGN_NODES) - foreign_missing
-    if nodes_outside > 0:
+    if kinds["outside"]:
         return idx, header, f"  → KEEP    [{nodes_ok}/{responded} direct]  {detail}", False
-    if ru_responded < 1 or foreign_responded < 2:
+    if ru_responded < 1 or responded - ru_responded < 2:
         return idx, header, f"  → KEEP    [insufficient responses]  {detail}", False
     if nodes_ok > 0:
-        counts = f"{nodes_ok} direct, {nodes_nxdomain} nxdomain / {responded} responded"
+        counts = f"{nodes_ok} direct, {kinds['nxdomain']} nxdomain / {responded} responded"
         return idx, header, f"  → CANDIDATE [{counts}]  {detail}", True
     return idx, header, f"  → KEEP    [{nodes_ok}/{responded} direct]  {detail}", False
 
