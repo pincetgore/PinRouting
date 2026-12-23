@@ -188,6 +188,21 @@ class DeduplicateTest(unittest.TestCase):
         self.assertTrue(check(nxdomain))  # direct where it resolves, gone elsewhere: still a candidate
         self.assertFalse(check(ipv6_only))  # abroad it lives on IPv6 we cannot place: keep it
 
+    def test_candidate_needs_enough_answers_all_inside_the_list(self):
+        dedup = load_buildtool("deduplicate")
+        nets, starts = dedup.parse_cidrs_from_text("77.88.8.0/24\n")
+        inside, outside = ["77.88.8.8"], ["77.88.8.8", "203.0.113.7"]
+        ru, abroad = dedup.RU_NODES[0], [group[0] for group in dedup.FOREIGN_NODES]
+        for answers, candidate in (
+            ({ru: inside, abroad[0]: inside, abroad[1]: inside}, True),
+            ({ru: inside, abroad[0]: inside}, False),  # one foreign answer is not enough
+            ({n: inside for n in abroad}, False),  # no Russian answer
+            ({ru: inside, abroad[0]: inside, abroad[1]: outside}, False),
+            ({ru: outside, abroad[0]: inside, abroad[1]: inside}, False),
+        ):
+            with self.subTest(answers=answers), mock.patch.object(dedup, "resolve_domain", return_value=answers):
+                self.assertEqual(dedup.check_one_domain(1, "domain", "x.example", nets, starts)[3], candidate)
+
     def test_truncated_response_is_retried_not_raised(self):
         # One cut-off check-host.net answer used to kill the whole run and lose every result
         dedup = load_buildtool("deduplicate")
