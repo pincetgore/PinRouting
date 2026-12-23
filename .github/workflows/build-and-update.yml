@@ -76,7 +76,7 @@ jobs:
       - name: Lint Python Code
         run: |
           # pinned: a new release must not block the daily geodata; dnspython runs the check-dead unit test
-          pip install ruff==0.17.6 dnspython==2.9.2
+          pip install ruff==0.17.8 dnspython==2.9.2
           ruff check .
 
       - name: Setup Go
