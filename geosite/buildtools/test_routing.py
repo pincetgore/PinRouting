@@ -130,7 +130,7 @@ class RoutingTestSuite:
             self.sr_matchers[list_name] = ShadowrocketListMatcher(path)
         return self.sr_matchers[list_name]
 
-    def _resolve_json(self, config_path: Path, domain: str) -> str:
+    def resolve_json(self, config_path: Path, domain: str) -> str:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
 
@@ -289,10 +289,10 @@ class RoutingTestSuite:
         total = 0
 
         def happ(profile: str):
-            return "HAPP", lambda d: self._resolve_json(REPO_ROOT / "HAPP" / f"{profile}.JSON", d)
+            return "HAPP", lambda d: self.resolve_json(REPO_ROOT / "HAPP" / f"{profile}.JSON", d)
 
         def incy(profile: str):
-            return "INCY", lambda d: self._resolve_json(REPO_ROOT / "INCY" / f"{profile}.JSON", d)
+            return "INCY", lambda d: self.resolve_json(REPO_ROOT / "INCY" / f"{profile}.JSON", d)
 
         def shadowrocket(profile: str):
             def resolve(d: str) -> str:

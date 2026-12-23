@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     domains = set().union(*(parse_domains(p.read_text(encoding="utf-8", errors="replace")) for p in paths))
     suite = RoutingTestSuite()
     resolvers = {
-        cfg.stem: (lambda d, cfg=cfg: suite._resolve_json(cfg, d))
+        cfg.stem: (lambda d, cfg=cfg: suite.resolve_json(cfg, d))
         for cfg in sorted((REPO_ROOT / "HAPP").glob("*.JSON"))
     }
     found = find_direct(domains, resolvers, GeositeMatcher("allow-direct", ALLOW_DIRECT).matches)
