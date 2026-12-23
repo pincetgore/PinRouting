@@ -31,8 +31,11 @@ GEOIP_DIR = REPO_ROOT / "geoip"
 
 VALID_GEOSITE_TYPES = {"domain", "full", "keyword", "regexp"}
 ATTR_RE = re.compile(r"@[a-z0-9!]+")
-# v2fly compiles regexp: with Go RE2, which has no lookaround, atomic groups or backreferences
-RE2_UNSUPPORTED = re.compile(r"\(\?(<?[=!]|>)|\\[1-9]")
+# v2fly compiles regexp: with Go RE2. Python also accepts lookaround, atomic groups, backreferences, conditionals,
+# the a/L/u/x flags, \Z \u \U \N, possessive quantifiers and repeats over 1000 (here: any 4-digit repeat)
+RE2_UNSUPPORTED = re.compile(
+    r"\(\?(?:<?[=!]|>|P=|\(|[aimsLux]*[aLux])|\\[1-9ZuUN]|(?<!\\)[*+?}]\+|\{(?:\d*,)?\d{4,}"
+)
 MAX_EXAMPLES = 3  # collapsible ranges, and nets in each, named in a warning
 
 

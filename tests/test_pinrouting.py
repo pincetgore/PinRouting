@@ -73,11 +73,13 @@ class LintRulesTest(unittest.TestCase):
         lint_geosite_file = load_buildtool("lint_rules").lint_geosite_file
         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
             path = Path(tmp) / "cat"
-            for bad in (r"^(?!www)x\.example$", r"(?<=a)b", r"(?>a)", r"(a)\1"):
+            for bad in (r"^(?!www)x\.example$", r"(?<=a)b", r"(?>a)", r"(a)\1", r"a++b", r"a{2}+", r"^x\.example\Z",
+                        r"(?P<n>a)(?P=n)", r"(a)?(?(1)b|c)", r"(?x)a", r"a{1001}", r"a{1,1001}", r"\u0061b"):
                 path.write_text(f"regexp:{bad}\n", encoding="utf-8")
                 self.assertEqual(lint_geosite_file(path), (1, 0), bad)
-            path.write_text("regexp:^(?:a|b)-[0-9a-z]{6}\\.example$\nregexp:(?P<name>x)\\.example\n", encoding="utf-8")
-            self.assertEqual(lint_geosite_file(path), (0, 0))
+            for ok in (r"^(?:a|b)-[0-9a-z]{6}\.example$", r"(?P<name>x)\.example", r"(?i)a+?\.b\++", r"a{2,300}"):
+                path.write_text(f"regexp:{ok}\n", encoding="utf-8")
+                self.assertEqual(lint_geosite_file(path), (0, 0), ok)
 
     def test_geoip_line_is_read_like_the_build_reads_it(self):
         # lint must reject what the Shadowrocket emitter cannot parse, and accept inline comments
