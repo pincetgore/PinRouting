@@ -90,6 +90,14 @@ class LintRulesTest(unittest.TestCase):
             path.write_text("10.0.0.0/24 # office\n10.0.2.0/24 junk\n", encoding="utf-8")
             self.assertEqual(lint_geoip_file(path), (1, 0))
 
+    def test_same_network_written_two_ways_is_a_duplicate(self):
+        lint_geoip_file = load_buildtool("lint_rules").lint_geoip_file
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()) as out:
+            path = Path(tmp) / "list.txt"
+            path.write_text("10.0.0.0/24\n10.0.0.1/24\n", encoding="utf-8")
+            self.assertEqual(lint_geoip_file(path), (1, 0))  # no "can be collapsed" warning on top
+        self.assertIn("Duplicate CIDR of line 1: '10.0.0.1/24'", out.getvalue())
+
     def test_collapse_warning_stays_short(self):
         # The real whitelist collapses 11k nets: listing them all put a 330 KB line into the CI log
         lint_geoip_file = load_buildtool("lint_rules").lint_geoip_file

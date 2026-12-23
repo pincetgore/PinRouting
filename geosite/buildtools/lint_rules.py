@@ -161,8 +161,7 @@ def lint_geoip_file(filepath: Path) -> tuple[int, int]:
 
     v4_nets: list[ipaddress.IPv4Network] = []
     v6_nets: list[ipaddress.IPv6Network] = []
-    seen = {}
-    line_map = {}
+    line_map: dict[str, int] = {}
 
     with open(filepath, "r", encoding="utf-8") as f:
         for idx, line in enumerate(f, 1):
@@ -177,12 +176,12 @@ def lint_geoip_file(filepath: Path) -> tuple[int, int]:
                 errors += 1
                 continue
 
-            if cidr_str in seen:
-                print(f"[ERROR] [{fn}:{idx}] Duplicate CIDR of line {seen[cidr_str]}: '{cidr_str}'")
+            # Compare networks, not text: 10.0.0.1/24 repeats 10.0.0.0/24
+            if str(net) in line_map:
+                print(f"[ERROR] [{fn}:{idx}] Duplicate CIDR of line {line_map[str(net)]}: '{cidr_str}'")
                 errors += 1
-            else:
-                seen[cidr_str] = idx
-                line_map[str(net)] = idx
+                continue
+            line_map[str(net)] = idx
 
             if isinstance(net, ipaddress.IPv4Network):
                 v4_nets.append(net)
