@@ -1,5 +1,5 @@
 # NAME: domains-geo-detect.list
-# TOTAL: 221
+# TOTAL: 220
 # REPO: https://github.com/pincetgore/PinRouting
 # UPDATED: 2026-12-26 22:04:17 UTC
 # Geo and IP detection domains (direct)
@@ -171,7 +171,6 @@ DOMAIN-SUFFIX,myip.sh
 DOMAIN-SUFFIX,myip.sk
 DOMAIN-SUFFIX,myip.wtf
 DOMAIN-SUFFIX,myipaddress.com
-DOMAIN-SUFFIX,myiplookup.com
 DOMAIN-SUFFIX,mylocation.org
 DOMAIN-SUFFIX,nodedata.io
 DOMAIN-SUFFIX,nossl.sh

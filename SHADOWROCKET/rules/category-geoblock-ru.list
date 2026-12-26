@@ -1,5 +1,5 @@
 # NAME: category-geoblock-ru.list
-# TOTAL: 1003
+# TOTAL: 1002
 # REPO: https://github.com/pincetgore/PinRouting
 # UPDATED: 2026-12-26 22:04:17 UTC
 # Российские сайты, которые ограничивают функционал для российских IP
@@ -844,7 +844,6 @@ DOMAIN-SUFFIX,meshcapade.com
 DOMAIN-SUFFIX,metopera.org
 DOMAIN-SUFFIX,michaelkors.global
 DOMAIN-SUFFIX,microchip.com
-DOMAIN-SUFFIX,middlewareinventory.com
 DOMAIN-SUFFIX,militarnyi.com
 DOMAIN-SUFFIX,mixcloud.com
 DOMAIN-SUFFIX,moneypuck.com

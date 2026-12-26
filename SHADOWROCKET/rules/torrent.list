@@ -1,5 +1,5 @@
 # NAME: torrent.list
-# TOTAL: 327
+# TOTAL: 326
 # REPO: https://github.com/pincetgore/PinRouting
 # UPDATED: 2026-12-26 22:04:17 UTC
 DOMAIN-SUFFIX,dht.aelitis.com
@@ -46,7 +46,6 @@ DOMAIN-SUFFIX,concen.org
 DOMAIN-SUFFIX,data-bg.net
 DOMAIN-SUFFIX,datascene.net
 DOMAIN-SUFFIX,daveking.com
-DOMAIN-SUFFIX,denis.stalker.upeer.me
 DOMAIN-SUFFIX,deviloid.net
 DOMAIN-SUFFIX,discord.heihachi.pw
 DOMAIN-SUFFIX,dpiui.reedlan.com
