@@ -1,7 +1,7 @@
 # NAME: category-ru.list
 # TOTAL: 140
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-25 07:16:36 UTC
+# UPDATED: 2026-12-26 06:54:10 UTC
 # Direct for checkers
 DOMAIN-SUFFIX,ipify.org
 DOMAIN-SUFFIX,checkip.amazonaws.com
