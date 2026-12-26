@@ -1,7 +1,7 @@
 # NAME: category-ru.list
-# TOTAL: 140
+# TOTAL: 142
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-26 21:58:12 UTC
+# UPDATED: 2026-12-26 22:04:17 UTC
 # Direct for checkers
 DOMAIN-SUFFIX,ipify.org
 DOMAIN-SUFFIX,checkip.amazonaws.com
@@ -21,6 +21,9 @@ DOMAIN-SUFFIX,kinescopecdn.net
 DOMAIN-SUFFIX,redheadsound.studio
 # images.biggeek.ru sits on a shared Yandex Cloud website IP that Re:filter lists as blocked
 DOMAIN-SUFFIX,biggeek.ru
+# Answer 403 to foreign IPs, and their CDN IPs are not in geoip:direct
+DOMAIN-SUFFIX,nplus1.ru
+DOMAIN-SUFFIX,parlament09.ru
 # VTB
 DOMAIN-SUFFIX,vtbglobalperspectives.com
 # Sberbank / Sber

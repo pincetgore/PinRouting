@@ -1,7 +1,7 @@
 # NAME: direct-ips.list
 # TOTAL: 36767
 # REPO: https://github.com/pincetgore/PinRouting
-# UPDATED: 2026-12-26 21:58:12 UTC
+# UPDATED: 2026-12-26 22:04:17 UTC
 IP-CIDR,1.52.1.194/32
 IP-CIDR,2.26.8.0/24
 IP-CIDR,2.26.10.0/24
