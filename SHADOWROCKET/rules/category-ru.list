@@ -1,5 +1,5 @@
 # NAME: category-ru.list
-# TOTAL: 142
+# TOTAL: 141
 # REPO: https://github.com/pincetgore/PinRouting
 # UPDATED: 2026-12-26 22:04:17 UTC
 # Direct for checkers
@@ -27,7 +27,6 @@ DOMAIN-SUFFIX,parlament09.ru
 # VTB
 DOMAIN-SUFFIX,vtbglobalperspectives.com
 # Sberbank / Sber
-DOMAIN-SUFFIX,sber.world
 DOMAIN-SUFFIX,sber.ws
 DOMAIN-SUFFIX,sbercoin.com
 # -----------------------------------------------------------
