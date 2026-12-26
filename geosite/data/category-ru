@@ -22,6 +22,9 @@ domain:kinescopecdn.net
 domain:redheadsound.studio
 # images.biggeek.ru sits on a shared Yandex Cloud website IP that Re:filter lists as blocked
 domain:biggeek.ru
+# Answer 403 to foreign IPs, and their CDN IPs are not in geoip:direct
+domain:nplus1.ru
+domain:parlament09.ru
 
 # VTB
 
