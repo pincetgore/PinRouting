@@ -8,9 +8,9 @@
   "DomesticDNSType": "DoH",
   "DomesticDNSDomain": "https://common.dot.dns.yandex.net/dns-query",
   "DomesticDNSIP": "77.88.8.8",
-  "Geoipurl": "https://cdn.jsdelivr.net/gh/pincetgore/PinRouting@aed228eaba3c692b7203a410084dec0bb62b3d30/geoip.dat",
-  "Geositeurl": "https://cdn.jsdelivr.net/gh/pincetgore/PinRouting@aed228eaba3c692b7203a410084dec0bb62b3d30/geosite.dat",
-  "LastUpdated": "1798322852",
+  "Geoipurl": "https://cdn.jsdelivr.net/gh/pincetgore/PinRouting@8754e6a212957326240f6e2bbe6b335664c3ecd4/geoip.dat",
+  "Geositeurl": "https://cdn.jsdelivr.net/gh/pincetgore/PinRouting@8754e6a212957326240f6e2bbe6b335664c3ecd4/geosite.dat",
+  "LastUpdated": "1798353981",
   "DnsHosts": {
     "lkfl2.nalog.ru": "213.24.64.175",
     "lknpd.nalog.ru": "213.24.64.181"
